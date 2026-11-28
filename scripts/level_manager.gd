@@ -64,17 +64,34 @@ class Attack:
 	var start_eta : float
 	var enemy_wave : CompositeWave
 
-	func _init(p_id: String, p_angle_deg: float, waves: Array, p_distance: float = 1.0, p_start_eta: float = 0.0, drift: CompositeWave.DriftMode = CompositeWave.DriftMode.NONE) -> void:
+	# Untouched copy of the drift waves
+	var _wave_template : Array[SingleWave] = []
+	var _drift : CompositeWave.DriftMode
+	var _drift_min : float
+	var _drift_max : float
+	var _drift_speed : float
+
+	func _init(p_id: String, p_angle_deg: float, waves: Array, p_distance: float = 1.0, p_start_eta: float = 0.0, drift: CompositeWave.DriftMode = CompositeWave.DriftMode.NONE, drift_min: float = 0.2, drift_max: float = 1.0, drift_speed: float = 1.0) -> void:
 		id = p_id
 		angle_deg = p_angle_deg
 		start_distance = p_distance
 		start_eta = p_start_eta
+		_wave_template.assign(waves)
+		_drift = drift
+		_drift_min = drift_min
+		_drift_max = drift_max
+		_drift_speed = drift_speed
+
 		enemy_wave = CompositeWave.new()
-		for wave: SingleWave in waves:
-			enemy_wave.add_wave(wave)
-		
+		for wave: SingleWave in _wave_template:
+			enemy_wave.add_wave(SingleWave.new(wave.get_amplitude(), wave.get_frequency(), wave.get_phase(), wave.get_wave_type()))
+
 		if drift != CompositeWave.DriftMode.NONE:
-			enemy_wave.set_drift(drift)
+			enemy_wave.set_drift(drift, drift_min, drift_max, drift_speed)
+
+	# Fresh instance 
+	func spawn_copy() -> Attack:
+		return Attack.new(id, angle_deg, _wave_template, start_distance, start_eta, _drift, _drift_min, _drift_max, _drift_speed)
 
 class LevelAction:
 	var type : ActionType
@@ -144,6 +161,8 @@ var _is_transitioning: bool = false
 var is_simulation_paused: bool = false # paused or unpaused
 var is_playing: bool = false #in level manager or in level
 
+signal level_select_opened
+
 func _ready() -> void:
 	_build_levels()
 
@@ -158,12 +177,18 @@ func _ready() -> void:
 	open_level_select.call_deferred()
 
 func _process(delta: float) -> void:
+	# No wave matching (knobs, drift, scoring) while the world is frozen
+	var dialogue_active: bool = dialogue_manager.is_dialogue_active()
+	oscilloscope.set_frozen(not is_playing or _is_transitioning or is_simulation_paused or dialogue_active)
+
 	if not is_playing or _is_transitioning or is_simulation_paused:
 		return
 
-	_elapsed_time += delta
+	# Best time measures play time, not dialogue reading time
+	if not dialogue_active:
+		_elapsed_time += delta
 
-	if not active_timers.is_empty() and not dialogue_manager.is_dialogue_active():
+	if not active_timers.is_empty() and not dialogue_active:
 		var expired: Array[String] = []
 		for timer_id: String in active_timers.keys():
 			active_timers[timer_id] -= delta
@@ -176,7 +201,7 @@ func _process(delta: float) -> void:
 			_evaluate_level_state()
 
 func open_level_select() -> void:
-	dialogue_manager.hide()
+	dialogue_manager.reset()
 	GameManager.set_game_state_active(false)
 	is_playing = false
 	active_attacks.clear()
@@ -184,11 +209,13 @@ func open_level_select() -> void:
 	overview_camera.make_current()
 	level_select_ui.refresh_cards(level_list.size())
 	level_select_ui.visible = true
+	level_select_opened.emit()
 
 func start_level(index: int) -> void:
 	_pending_outcome = LevelOutcome.NONE
 	_current_level_id = index
 	level_select_ui.visible = false
+	set_simulation_paused(false)
 
 	# clear all waves before level
 	oscilloscope.clear_waves()
@@ -227,14 +254,18 @@ func _load_level(index: int) -> void:
 	_fire_trigger(TriggerType.LEVEL_START)
 
 #! COMBAT EVENTS  - attack compelted or missed
-func _on_attack_completed() -> void:
+func _on_attack_completed(matched_wave: CompositeWave) -> void:
 	if _is_transitioning or not is_playing or active_attacks.is_empty():
 		return
 
-	var target_idx: int = radar.selected_index
+	# Make sure the attack that was matched gets removed
+	var target_idx: int = -1
+	for i in active_attacks.size():
+		if active_attacks[i].enemy_wave == matched_wave:
+			target_idx = i
+			break
 
-	if target_idx < 0 or target_idx >= active_attacks.size():
-		push_warning("Invalid radar selection: %d" % target_idx)
+	if target_idx == -1:
 		return
 
 	var defeated_attack: Attack = active_attacks[target_idx]
@@ -302,15 +333,14 @@ func _evaluate_level_state() -> void:
 		_sync_oscilloscope_to_radar()
 		return
 
-	# 3. Wait if timers or future wave spawns are still pending
+	# Nothing left to match: don't leave a dead target's wave on the scope
+	oscilloscope.clear_enemy_wave()
+
+	# 3. Wait if timers are still pending.
+	# Every trigger needs a live attack, a running timer or an open dialogue. With no attacks
+	# and no timers, nothing can fire again 
 	if not active_timers.is_empty():
 		return
-
-	for ev: LevelEvent in current_level_events:
-		if not ev._fired:
-			for act: LevelAction in ev.actions:
-				if act.type == ActionType.SPAWN_ATTACK:
-					return
 
 	# 4. Everything is cleared—evaluate win vs fail
 	if _hits_saved >= 1:
@@ -344,7 +374,10 @@ func go_to_level_select(delay: float = 0.0) -> void:
 	
 	_is_transitioning = true
 	is_playing = false
-	
+	# No pausing during the outro, and freeze leftover blips so they can't hit base
+	GameManager.set_game_state_active(false)
+	radar.paused = true
+
 	if delay > 0.0:
 		await get_tree().create_timer(delay).timeout
 	
@@ -355,6 +388,8 @@ func go_to_level_select(delay: float = 0.0) -> void:
 	_is_transitioning = false
 
 func _on_target_changed(index: int) -> void:
+	if not is_playing or _is_transitioning:
+		return
 	if index >= 0 and index < active_attacks.size():
 		oscilloscope.set_enemy_wave(active_attacks[index].enemy_wave)
 
@@ -363,7 +398,8 @@ func _on_back_to_menu() -> void:
 
 func _sync_oscilloscope_to_radar() -> void:
 	if not active_attacks.is_empty():
-		oscilloscope.set_enemy_wave(active_attacks[radar.selected_index].enemy_wave)
+		var idx: int = clampi(radar.selected_index, 0, active_attacks.size() - 1)
+		oscilloscope.set_enemy_wave(active_attacks[idx].enemy_wave)
 
 func _tween_camera(from_cam: Camera3D, to_cam: Camera3D, duration: float) -> void:
 	var temp_cam := Camera3D.new()
@@ -383,7 +419,8 @@ func _tween_camera(from_cam: Camera3D, to_cam: Camera3D, duration: float) -> voi
 func _build_levels() -> void:
 	var data = preload("res://scripts/level_data.gd").new()
 	data._build_levels()
-	level_list = data.level_list
+	level_list = data.level_list.duplicate()
+	data.free() # never enters tree
 
 func _fire_trigger(type: TriggerType, param: Variant = null) -> void:
 	var temp = []
@@ -428,7 +465,8 @@ func _execute_action(act: LevelAction) -> void:
 			_pending_outcome = LevelOutcome.FAIL
 			_fail_level()
 
-func _spawn_attack(new_attack: Attack) -> void:
+func _spawn_attack(template: Attack) -> void:
+	var new_attack: Attack = template.spawn_copy()
 	active_attacks.append(new_attack)
 	radar.add_blip(deg_to_rad(new_attack.angle_deg), new_attack.start_distance, new_attack.start_eta)
 	
@@ -440,15 +478,7 @@ func _spawn_attack(new_attack: Attack) -> void:
 func set_simulation_paused(paused: bool) -> void:
 	is_simulation_paused = paused
 	radar.paused = paused
-
-func _unhandled_input(event: InputEvent) -> void:
-	if not OS.is_debug_build():
-		return
-
-	if event is InputEventKey and event.pressed and not event.echo:
-		if event.keycode == KEY_S:
-			if not active_attacks.is_empty() and not _is_transitioning:
-				_on_attack_completed()
+	dialogue_manager.input_blocked = paused
 
 func _alarm_lights_on(is_alarm_active: bool) -> void:
 	wall_light_1.visible = not is_alarm_active

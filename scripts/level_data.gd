@@ -79,15 +79,23 @@ func _parse_action(d: Dictionary) -> LevelAction:
 				waves.append(SingleWave.new(w[0], w[1], w[2], wave_type))
 				
 			var drift_name: String = d.get("drift", "NONE")
+			if not CompositeWave.DriftMode.has(drift_name):
+				push_warning("Attack '%s': unknown drift '%s', drift ignored" % [d.get("id", "?"), drift_name])
 			var drift: CompositeWave.DriftMode = CompositeWave.DriftMode.get(drift_name, CompositeWave.DriftMode.NONE)
-			
+			if drift != CompositeWave.DriftMode.NONE and waves.size() != 1:
+				push_warning("Attack '%s': drift needs exactly one wave (has %d), drift ignored" % [d.get("id", "?"), waves.size()])
+				drift = CompositeWave.DriftMode.NONE
+
 			var atk := Attack.new(
 				d["id"],
 				d.get("angle", 90.0),
 				waves,
 				d.get("distance", 1.0),
 				d.get("eta", 90),
-				drift
+				drift,
+				d.get("drift_min", 0.2),	# optional: lowest value the drifting parameter reaches
+				d.get("drift_max", 1.0),	# optional: highest value
+				d.get("drift_speed", 1.0)	# optional: oscillation speed
 			)
 			return LevelAction.spawn(atk)
 		"START_TIMER":

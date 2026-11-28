@@ -157,15 +157,19 @@ func add_blip(angle_rad: float, start_distance: float = 1.0, start_eta: float = 
 	var new_blip: Blip = Blip.new(pos, start_eta)
 	blips.append(new_blip)
 
-func remove_blip_at(index: int) -> void:
+func remove_blip_at(index: int, emit_change: bool = true) -> void:
 	if index < 0 or index >= blips.size():
 		return
 	blips.remove_at(index)
+	# keep the same target selected
+	if index < selected_index:
+		selected_index -= 1
 	if blips.is_empty():
 		selected_index = 0
 	else:
 		selected_index = clampi(selected_index, 0, blips.size() - 1)
-		target_changed.emit(selected_index)
+		if emit_change:
+			target_changed.emit(selected_index)
 
 func _advance_blips(dt: float) -> void:
 	var ring_width: float = 1.0 / float(rings)
@@ -195,7 +199,7 @@ func _advance_blips(dt: float) -> void:
 	for reached in reached_blips:
 		var idx: int = blips.find(reached)
 		if idx != -1:
-			remove_blip_at(idx)
+			remove_blip_at(idx, false)
 			attack_missed.emit(idx)
 
 

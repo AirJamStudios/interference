@@ -105,15 +105,25 @@ func print_parameters() -> void:
 
 func set_drift(drift: DriftMode, min_val : float = 0.2, max_val: float = 1.0, speed: float = 1.0) -> void:
 	if wave_count() != 1:
-		print("Warning: Drift mode only with one wave!!!")
+		push_warning("Drift mode only works with exactly one wave, drift ignored")
 		drift_mode = DriftMode.NONE
 		return
-		
+
 	drift_mode = drift
 	drift_min = clampf(min_val, 0.0, 1.0)
 	drift_max = clampf(max_val, 0.0, 1.0)
 	drift_speed = speed
-	_drift_time = 0.0
+
+	var current: float = drift_min
+	match drift:
+		DriftMode.AMPLITUDE:
+			current = waves[0].get_amplitude()
+		DriftMode.FREQUENCY:
+			current = waves[0].get_frequency()
+	var w: float = 0.0
+	if not is_equal_approx(drift_min, drift_max):
+		w = clampf(inverse_lerp(drift_min, drift_max, current), 0.0, 1.0)
+	_drift_time = acos(1.0 - 2.0 * w)
 
 
 func is_drifting() -> bool:

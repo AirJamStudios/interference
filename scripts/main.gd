@@ -12,6 +12,8 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	GameManager.pause_state_changed.connect(_on_pause_state_changed)
 	GameManager.stop_level.connect(_on_stop_level_requested)
+	# Help should always close
+	level_manager.level_select_opened.connect(_close_tutorial)
 	tutorial.hide()
 
 		

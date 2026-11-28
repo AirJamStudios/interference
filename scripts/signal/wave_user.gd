@@ -17,8 +17,14 @@ signal target_reached
 
 # For animation and level completion
 var is_locked: bool = false
+# Paused / dialogue / outside a level
+var is_frozen: bool = false
 
 const MAX_WAVES: int = 3
+
+# Plus button glows x seconds with no wave
+const PLUS_HINT_DELAY: float = 3.0
+var _no_wave_time: float = 0.0
 
 var selected_wave_id: int = 0
 var total_wave: CompositeWave
@@ -40,10 +46,10 @@ func setup() -> void:
 
 func clear() -> void:
 	for _i in range(MAX_WAVES):
-		_minus_button_pressed()
+		_remove_selected_wave()
 
 func _plus_button_pressed() -> void:
-	if !total_wave: return
+	if !total_wave or is_frozen: return
 	if total_wave.waves.size() >= MAX_WAVES:
 		return
 	# TODO: I left this default wave, maybe is not the best default one i dunno
@@ -52,14 +58,18 @@ func _plus_button_pressed() -> void:
 	calc_score()
 
 func _left_button_pressed() -> void:
-	if !total_wave: return
+	if !total_wave or is_frozen: return
 	_select_wave(selected_wave_id - 1)
 
 func _right_button_pressed() -> void:
-	if !total_wave: return
+	if !total_wave or is_frozen: return
 	_select_wave(selected_wave_id + 1)
 
 func _minus_button_pressed() -> void:
+	if is_frozen: return
+	_remove_selected_wave()
+
+func _remove_selected_wave() -> void:
 	if !total_wave: return
 	if total_wave.waves.is_empty():
 		return
@@ -68,8 +78,7 @@ func _minus_button_pressed() -> void:
 	calc_score()
 
 func _on_wave_type_button_pressed() -> void:
-	# if !total_wave or total_wave.waves.is_empty():
-	# 	return
+	if is_frozen: return
 	display_wave_type.cycle_wave_type()
 	calc_score()
 
@@ -105,14 +114,14 @@ func calc_score() -> void:
 	var score : float = total_wave.get_accuracy(enemy.total_wave, wave_plotter_user.t_min, wave_plotter_user.t_max, wave_plotter_user.dt)
 	progress_bar.set_score(score)
 	# print("SCORE: " ,score )
-	if score >= 100.0:
+	if score >= 100.0 and not is_frozen:
 		target_reached.emit()
 
 #TODO! adjust the ranges of freq and phase to be sensible
 # Signals to modify selected wave
 # Amplitude of waves goes from 0-1
 func _on_amplitude_knob_value_changed(delta_value: float) -> void:
-	if !total_wave or is_locked: return
+	if !total_wave or is_locked or is_frozen: return
 	var selected_wave = total_wave.get_wave(selected_wave_id)
 	if selected_wave:
 		selected_wave.set_amplitude(selected_wave.get_amplitude() + delta_value)
@@ -121,7 +130,7 @@ func _on_amplitude_knob_value_changed(delta_value: float) -> void:
 		_update_displays() 
 
 func _on_freq_knob_value_changed(delta_value: float) -> void:
-	if !total_wave or is_locked: return
+	if !total_wave or is_locked or is_frozen: return
 	var selected_wave = total_wave.get_wave(selected_wave_id)
 	if selected_wave:
 		selected_wave.set_frequency(selected_wave.get_frequency() + delta_value)
@@ -130,7 +139,7 @@ func _on_freq_knob_value_changed(delta_value: float) -> void:
 		_update_displays() 
 
 func _on_phase_knob_value_changed(delta_value: float) -> void:
-	if !total_wave or is_locked: return
+	if !total_wave or is_locked or is_frozen: return
 	var selected_wave = total_wave.get_wave(selected_wave_id)
 	if selected_wave:
 		selected_wave.set_phase(selected_wave.get_phase() + delta_value)
@@ -181,7 +190,19 @@ func play_validation_flash() -> void:
 	await tween.finished
 	is_locked = false
 
+# Time only counts while playing
+func _update_plus_hint(delta: float) -> void:
+	if total_wave and total_wave.waves.is_empty() and enemy.total_wave != null:
+		if not is_frozen:
+			_no_wave_time += delta
+	else:
+		_no_wave_time = 0.0
+	wave_selection_panel.set_plus_glow(_no_wave_time >= PLUS_HINT_DELAY)
+
 # If enemy wave is drifint trigger score recalc
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	_update_plus_hint(delta)
+	if is_frozen:
+		return
 	if enemy.total_wave != null and enemy.total_wave.is_drifting():
 		calc_score()

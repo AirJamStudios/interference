@@ -20,6 +20,12 @@ var tween: Tween
 var id: String = ""
 var _typing_player: AudioStreamPlayer
 
+# Dialogue queue
+var _queue: Array[Dictionary] = []
+
+# Set while the help screen / pause menu is open so clicks don't go to dialogue
+var input_blocked: bool = false
+
 signal dialogue_completed(id: String)
 
 func _ready() -> void:
@@ -31,13 +37,23 @@ func _ready() -> void:
 	add_child(_typing_player)
 
 func reset() -> void:
+	if tween:
+		tween.kill()
 	current_lines = []
 	current_index = 0
 	_set_typing(false)
 	_dialogue_active = false
 	id = ""
+	_queue.clear()
+	hide()
 
 func start_dialogue(lines: Array, p_id: String = "") -> void:
+	if _dialogue_active:
+		_queue.append({"lines": lines, "id": p_id})
+		return
+	_begin(lines, p_id)
+
+func _begin(lines: Array, p_id: String) -> void:
 	id = p_id
 	current_lines = lines
 	current_index = 0
@@ -49,14 +65,14 @@ func _show_line() -> void:
 	if current_index >= len(current_lines):
 		end_dialogue()
 		return
-	
+
 	portrait_rect.texture = soldier_portrait
 	text_label.text = current_lines[current_index]
-	
+
 	text_label.visible_characters = 0
-	_set_typing(true)
-	
-	# Animate typing like 
+	is_typing = true
+
+	# Animate typing like
 	if tween:
 		tween.kill()
 	tween = create_tween()
@@ -68,9 +84,9 @@ func _show_line() -> void:
 func _input(event: InputEvent) -> void:
 	if not visible:
 		return
-	if get_tree().paused: 
+	if get_tree().paused or input_blocked:
 		return
-	
+
 	# To skip forward
 	var is_left_click = event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed
 	if event.is_action_pressed("ui_accept") or is_left_click:
@@ -78,17 +94,22 @@ func _input(event: InputEvent) -> void:
 		#Finish typing or skip to next line
 		if is_typing:
 			tween.kill()
-			text_label.visible_characters = -1 
-			_set_typing(false)
+			text_label.visible_characters = -1
+			is_typing = false
 		else:
 			current_index += 1
 			_show_line()
 
 func end_dialogue() -> void:
-	_set_typing(false)
-	hide()
-	_dialogue_active = false
-	dialogue_completed.emit(id)
+	var finished_id: String = id
+	if _queue.is_empty():
+		hide()
+		_dialogue_active = false
+	else:
+		# Stay active so the level can't end between queued dialogues
+		var next: Dictionary = _queue.pop_front()
+		_begin(next["lines"], next["id"])
+	dialogue_completed.emit(finished_id)
 
 func is_dialogue_active() -> bool:
 	return _dialogue_active

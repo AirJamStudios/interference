@@ -261,10 +261,7 @@ layout_mode = 2
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.4938264, -0.4046903, 0.55091375)
 
 [connection signal="toggled" from="mesh/power_knob" to="mesh/screen_body/screen_quad" method="set_power"]
-[connection signal="value_changed" from="mesh/knobs/amplitude_knob" to="mesh/displays/numeric_display" method="_on_amplitude_knob_value_changed"]
 [connection signal="value_changed" from="mesh/knobs/amplitude_knob" to="sub_viewport/plotter_panel/user_wave" method="_on_amplitude_knob_value_changed"]
-[connection signal="value_changed" from="mesh/knobs/freq_knob" to="mesh/displays/numeric_display2" method="_on_freq_knob_value_changed"]
 [connection signal="value_changed" from="mesh/knobs/freq_knob" to="sub_viewport/plotter_panel/user_wave" method="_on_freq_knob_value_changed"]
-[connection signal="value_changed" from="mesh/knobs/phase_knob" to="mesh/displays/numeric_display3" method="_on_phase_knob_value_changed"]
 [connection signal="value_changed" from="mesh/knobs/phase_knob" to="sub_viewport/plotter_panel/user_wave" method="_on_phase_knob_value_changed"]
 [connection signal="pressed" from="mesh/wave_type_btn/circle" to="sub_viewport/plotter_panel/user_wave" method="_on_wave_type_button_pressed"]
