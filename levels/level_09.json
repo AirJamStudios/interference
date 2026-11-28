@@ -55,7 +55,7 @@
             "All available systems on that target! We cannot let it through!"
           ]
         },
-        { "type": "SPAWN", "id": "icmb_1", "angle": 30.0, "distance": 1.0, "eta": 120.0, "waves": [[1.0, 0.05, 0.5, "SQR"], [1.0, 0.05, 0.5], [1.0, 0.05, 0.5]] , "drift": "PHASE" }
+        { "type": "SPAWN", "id": "icmb_1", "angle": 30.0, "distance": 1.0, "eta": 120.0, "waves": [[1.0, 0.05, 0.5, "SQR"], [1.0, 0.05, 0.5], [1.0, 0.05, 0.5]] }
       ]
     },
     {
@@ -68,7 +68,8 @@
             "[CRITICAL FAILURE: BALLISTIC MISSILE IMPACT DETECTED!]",
             "...We're done."
           ]
-        }
+        },
+        { "type": "FAIL_LEVEL" }
       ]
     }
   ]
