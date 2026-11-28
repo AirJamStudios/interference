@@ -23,9 +23,11 @@ func save_level_result(index: int, elapsed_time: float, stars: int) -> void:
 	var info: Dictionary = get_level_info(index)
 	info["unlocked"] = true
 	
-	# Only overwrite for the best starts and what time it took
+	# More stars always wins, with equal stars keep the faster time
 	if stars > info["stars"]:
 		info["stars"] = stars
+		info["best_time"] = elapsed_time
+	elif stars == info["stars"] and (info["best_time"] < 0.0 or elapsed_time < info["best_time"]):
 		info["best_time"] = elapsed_time
 		
 	# Unlock the next level
