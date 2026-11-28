@@ -1,0 +1,234 @@
+{
+  "name": "Eyes in the Sky",
+  "events": [
+    {
+      "id": "spawn_recon_swarm",
+      "trigger": "LEVEL_START",
+
+      "actions": [
+        {
+          "type": "DIALOGUE",
+          "lines": [
+            "SYSTEM ALERT: Multiple unidentified contacts detected!",
+            "Eight reconnaissance drones approaching from different directions!",
+            "We cannot let even one of them through. If they transmit our coordinates, expect a missile barrage!"
+          ]
+        },
+        {
+          "type": "SPAWN",
+          "id": "recon_1",
+          "angle": 0,
+          "distance": 1,
+          "eta": 60,
+          "waves": [[0.2, 0.2, 0.0]]
+        },
+        {
+          "type": "SPAWN",
+          "id": "recon_2",
+          "angle": 45,
+          "distance": 0.75,
+          "eta": 65,
+          "waves": [[0.25, 0.25, 0.0]]
+        },
+        {
+          "type": "SPAWN",
+          "id": "recon_3",
+          "angle": 90,
+          "distance": 0.66,
+          "eta": 60,
+          "waves": [[0.2, 0.3, 0.0]]
+        },
+        {
+          "type": "SPAWN",
+          "id": "recon_4",
+          "angle": 135,
+          "distance": 0.66,
+          "eta": 60,
+          "waves": [[0.3, 0.2, 0.0]]
+        },
+        {
+          "type": "SPAWN",
+          "id": "recon_5",
+          "angle": 180,
+          "distance": 1,
+          "eta": 90,
+          "waves": [[0.2, 0.25, 0.0]]
+        },
+        {
+          "type": "SPAWN",
+          "id": "recon_6",
+          "angle": 225,
+          "distance": 0.75,
+          "eta": 65,
+          "waves": [[0.25, 0.3, 0.0]]
+        },
+        {
+          "type": "SPAWN",
+          "id": "recon_7",
+          "angle": 270,
+          "distance": 0.5,
+          "eta": 45,
+          "waves": [[0.3, 0.25, 0.0]]
+        },
+        {
+          "type": "SPAWN",
+          "id": "recon_8",
+          "angle": 315,
+          "distance": 1,
+          "eta": 90,
+          "waves": [[0.2, 0.2, 0.0]]
+        }
+      ]
+    },
+    {
+      "id": "recon_success",
+      "trigger": "CNT_ATTACK_DEFEATED",
+      "target": 8,
+
+      "actions": [
+        {
+          "type": "DISABLE_EVENT",
+          "id": "recon_barrage"
+        },
+        {
+          "type": "DIALOGUE",
+          "lines": [
+            "All reconnaissance drones neutralized!",
+            "They never managed to transmit our coordinates. The station remains undetected!"
+          ]
+        },
+        {
+          "type": "PASS_LEVEL"
+        }
+      ]
+    },
+    {
+      "id": "recon_barrage",
+      "trigger": "ATTACK_REACHED",
+      "actions": [
+        {
+          "type": "DISABLE_EVENT",
+          "id": "recon_success"
+        },
+        {
+          "type": "DIALOGUE",
+          "lines": [
+            "WARNING: Reconnaissance drone has reached the station!",
+            "Our position has been compromised! Incoming missile barrage detected!"
+          ]
+        },
+        {
+          "type": "SPAWN",
+          "id": "rocket_1",
+          "angle": 0,
+          "distance": 1,
+          "eta": 30,
+          "waves": [[0.3, 0.25, 0.0]]
+        },
+        {
+          "type": "START_TIMER",
+          "id": "rocket_timer_1",
+          "duration": 5
+        }
+      ]
+    },
+    {
+      "id": "rocket_2",
+      "trigger": "TIMER_COMPLETED",
+      "target": "rocket_timer_1",
+
+      "actions": [
+        {
+          "type": "SPAWN",
+          "id": "rocket_2",
+          "angle": 60,
+          "distance": 1,
+          "eta": 30,
+          "waves": [[0.3, 0.25, 0.0]]
+        },
+        {
+          "type": "START_TIMER",
+          "id": "rocket_timer_2",
+          "duration": 5
+        }
+      ]
+    },
+    {
+      "id": "rocket_3",
+      "trigger": "TIMER_COMPLETED",
+      "target": "rocket_timer_2",
+
+      "actions": [
+        {
+          "type": "SPAWN",
+          "id": "rocket_3",
+          "angle": 120,
+          "distance": 1,
+          "eta": 30,
+          "waves": [[0.3, 0.25, 0.0]]
+        },
+        {
+          "type": "START_TIMER",
+          "id": "rocket_timer_3",
+          "duration": 5
+        }
+      ]
+    },
+    {
+      "id": "rocket_4",
+      "trigger": "TIMER_COMPLETED",
+      "target": "rocket_timer_3",
+
+      "actions": [
+        {
+          "type": "SPAWN",
+          "id": "rocket_4",
+          "angle": 180,
+          "distance": 1,
+          "eta": 30,
+          "waves": [[0.3, 0.25, 0.0]]
+        },
+        {
+          "type": "START_TIMER",
+          "id": "rocket_timer_4",
+          "duration": 5
+        }
+      ]
+    },
+    {
+      "id": "rocket_5",
+      "trigger": "TIMER_COMPLETED",
+      "target": "rocket_timer_4",
+      "actions": [
+        {
+          "type": "SPAWN",
+          "id": "rocket_5",
+          "angle": 240,
+          "distance": 1,
+          "eta": 30,
+          "waves": [[0.3, 0.25, 0.0]]
+        },
+        {
+          "type": "START_TIMER",
+          "id": "rocket_timer_5",
+          "duration": 5
+        }
+      ]
+    },
+    {
+      "id": "rocket_6",
+      "trigger": "TIMER_COMPLETED",
+      "target": "rocket_timer_5",
+      "actions": [
+        {
+          "type": "SPAWN",
+          "id": "rocket_6",
+          "angle": 300,
+          "distance": 1,
+          "eta": 30,
+          "waves": [[0.3, 0.25, 0.0]]
+        }
+      ]
+    }
+  ]
+}

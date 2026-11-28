@@ -15,10 +15,24 @@
       ]
     },
     {
+      "trigger": "ATTACK_REACHED",
+      "target": "fpv_1",
+      "actions": [
+        {
+          "type": "DIALOGUE",
+          "lines": [
+              "WARNING: Incoming drone impact!",
+              "Damn it! We've been hit!",
+              "Radar is clear... stand by."
+          ]
+        },
+        { "type": "START_TIMER", "id": "ambush_timer", "duration": 3.0 }
+      ]
+    },
+    {
       "trigger": "ATTACK_DEFEATED",
       "target": "fpv_1",
       "actions": [
-        { "type": "CANCEL_TIMER", "id": "hurry_warning" },
         {
           "type": "DIALOGUE",
           "lines": [

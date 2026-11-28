@@ -1,0 +1,91 @@
+{
+  "name": "Merry Crisis",
+  "events": [
+    {
+      "id": "christmas_tree",
+      "trigger": "LEVEL_START",
+      "one_shot": true,
+      "actions": [
+        {
+          "type": "DIALOGUE",
+          "lines": [
+            "SYSTEM ALERT: 27 incoming contacts detected!",
+            "Wait... are they forming a Christmas tree?",
+            "Command, I don't think those are Christmas ornaments. Intercept everything!",
+            "Happy holidays, operator!"
+          ]
+        },
+        { "type": "START_TIMER", "id": "BLOCK_LEVEL_EVAL", "duration": 70.0 },
+
+        { "type": "SPAWN", "id": "tree_01", "angle": 270, "distance": 0.88, "eta": 67, "waves": [[0.2, 0.2, 0.0]] },
+
+        { "type": "SPAWN", "id": "tree_02", "angle": 260, "distance": 0.69, "eta": 53, "waves": [[0.2, 0.2, 0.0]] },
+        { "type": "SPAWN", "id": "tree_03", "angle": 270, "distance": 0.68, "eta": 53, "waves": [[0.2, 0.2, 0.0]] },
+        { "type": "SPAWN", "id": "tree_04", "angle": 280, "distance": 0.69, "eta": 53, "waves": [[0.2, 0.2, 0.0]] },
+
+        { "type": "SPAWN", "id": "tree_05", "angle": 242, "distance": 0.52, "eta": 41, "waves": [[0.2, 0.2, 0.0]] },
+        { "type": "SPAWN", "id": "tree_06", "angle": 255, "distance": 0.48, "eta": 38, "waves": [[0.2, 0.2, 0.0]] },
+        { "type": "SPAWN", "id": "tree_07", "angle": 270, "distance": 0.46, "eta": 37, "waves": [[0.2, 0.2, 0.0]] },
+        { "type": "SPAWN", "id": "tree_08", "angle": 285, "distance": 0.48, "eta": 38, "waves": [[0.2, 0.2, 0.0]] },
+        { "type": "SPAWN", "id": "tree_09", "angle": 298, "distance": 0.52, "eta": 41, "waves": [[0.2, 0.2, 0.0]] },
+
+        { "type": "SPAWN", "id": "tree_10", "angle": 214, "distance": 0.43, "eta": 35, "waves": [[0.2, 0.2, 0.0]] },
+        { "type": "SPAWN", "id": "tree_11", "angle": 225, "distance": 0.34, "eta": 29, "waves": [[0.2, 0.2, 0.0]] },
+        { "type": "SPAWN", "id": "tree_12", "angle": 243, "distance": 0.27, "eta": 24, "waves": [[0.2, 0.2, 0.0]] },
+        { "type": "SPAWN", "id": "tree_13", "angle": 270, "distance": 0.24, "eta": 22, "waves": [[0.2, 0.2, 0.0]] },
+        { "type": "SPAWN", "id": "tree_14", "angle": 297, "distance": 0.27, "eta": 26, "waves": [[0.2, 0.2, 0.0]] },
+        { "type": "SPAWN", "id": "tree_15", "angle": 315, "distance": 0.34, "eta": 29, "waves": [[0.2, 0.2, 0.0]] },
+        { "type": "SPAWN", "id": "tree_16", "angle": 326, "distance": 0.43, "eta": 35, "waves": [[0.2, 0.2, 0.0]] },
+
+        { "type": "SPAWN", "id": "tree_17", "angle": 186, "distance": 0.48, "eta": 39, "waves": [[0.2, 0.2, 0.0]] },
+        { "type": "SPAWN", "id": "tree_18", "angle": 188, "distance": 0.36, "eta": 30, "waves": [[0.2, 0.2, 0.0]] },
+        { "type": "SPAWN", "id": "tree_19", "angle": 192, "distance": 0.25, "eta": 20, "waves": [[0.2, 0.2, 0.0]] },
+        { "type": "SPAWN", "id": "tree_20", "angle": 203, "distance": 0.13, "eta": 14, "waves": [[0.2, 0.2, 0.0]] },
+
+        { "type": "SPAWN", "id": "tree_21", "angle": 337, "distance": 0.13, "eta": 13, "waves": [[0.2, 0.2, 0.0]] },
+        { "type": "SPAWN", "id": "tree_22", "angle": 348, "distance": 0.25, "eta": 22, "waves": [[0.2, 0.2, 0.0]] },
+        { "type": "SPAWN", "id": "tree_23", "angle": 352, "distance": 0.36, "eta": 30, "waves": [[0.2, 0.2, 0.0]] },
+        { "type": "SPAWN", "id": "tree_24", "angle": 354, "distance": 0.48, "eta": 39, "waves": [[0.2, 0.2, 0.0]] },
+
+        { "type": "SPAWN", "id": "tree_trunk_1", "angle": 90, "distance": 0.22, "eta": 15, "waves": [[0.2, 0.2, 0.0]] },
+        { "type": "SPAWN", "id": "tree_trunk_2", "angle": 90, "distance": 0.42, "eta": 34, "waves": [[0.2, 0.2, 0.0]] },
+        { "type": "SPAWN", "id": "tree_trunk_3", "angle": 90, "distance": 0.62, "eta": 48, "waves": [[0.2, 0.2, 0.0]] }
+      ]
+    },
+    {
+      "id": "pass",
+      "trigger": "CNT_ATTACK_GONE",
+      "target": 27,
+      "actions": [
+        {
+          "type": "DIALOGUE",
+          "lines": [
+            "All incoming contacts neutralized!",
+            "Well, that's one way to celebrate Christmas.",
+            "Merry Christmas, everyone!"
+          ]
+        },
+        { "type": "CANCEL_TIMER", "id": "BLOCK_LEVEL_EVAL" }
+      ]
+    },
+    {
+      "id": "fail",
+      "trigger": "CNT_ATTACK_REACHED",
+      "target": 3,
+      "actions": [
+        { "type": "DISABLE_EVENT", "id": "pass" },
+        {
+          "type": "DIALOGUE",
+          "lines": [
+            "WARNING: Multiple impacts detected!",
+            "Well... there goes Christmas.",
+            "I hope you enjoyed your last holiday shift."
+          ]
+        },
+        {
+          "type": "FAIL_LEVEL"
+        }
+      ]
+    }
+  ]
+}

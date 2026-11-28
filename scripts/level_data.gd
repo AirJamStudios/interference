@@ -10,7 +10,7 @@ func _build_levels() -> void:
 	level_list.clear()
 	
 	if not DirAccess.dir_exists_absolute(LEVELS_DIR):
-		push_error("Levels folder not found: " + LEVELS_DIR)
+		print("Levels folder not found: " + LEVELS_DIR)
 		return
 		
 	var files := Array(DirAccess.get_files_at(LEVELS_DIR))
@@ -23,7 +23,7 @@ func _build_levels() -> void:
 		var parsed = JSON.parse_string(raw_text)
 		
 		if typeof(parsed) != TYPE_DICTIONARY:
-			push_error("Invalid JSON in level file: " + path)
+			print("Invalid JSON in level file: " + path)
 			continue
 			
 		level_list.append(_parse_level(parsed))
@@ -34,7 +34,7 @@ func _parse_level(lvl_dict: Dictionary) -> Level:
 	for ev_dict in lvl_dict.get("events", []):
 		var trigger_name: String = ev_dict.get("trigger", "LEVEL_START")
 		if not TriggerType.has(trigger_name):
-			push_error("Unknown trigger '%s' in event '%s'" % [
+			print("Unknown trigger '%s' in event '%s'" % [
 				trigger_name,
 				ev_dict.get("id", "event_" + str(event_cnt))
 			])
@@ -103,5 +103,5 @@ func _parse_action(d: Dictionary) -> LevelAction:
 		"PASS_LEVEL":
 			return LevelAction.pass_level()
 			
-	push_warning("Unknown action type in JSON: " + str(d))
+	print("Unknown action type in JSON: " + str(d))
 	return null
