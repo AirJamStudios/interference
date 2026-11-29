@@ -16,6 +16,9 @@ const SETTLE_FRAMES := 3
 @export var crt_on_duration := 0.55
 @export var crt_flicker_duration := 0.3
 
+@export_group("Music")
+@export var music_fade_in_duration := 1.5
+
 
 var _overlay: ColorRect
 var _crt_overlay: ColorRect
@@ -61,6 +64,7 @@ func change_scene(scene_path: String, transition_type: TransitionType = Transiti
 		_busy = false
 		return
 
+	GameManager.fade_music(0.0, _transition_in_duration(transition_type))
 	await _transition_in(transition_type)
 
 	var status := ResourceLoader.load_threaded_get_status(scene_path)
@@ -71,6 +75,7 @@ func change_scene(scene_path: String, transition_type: TransitionType = Transiti
 	var packed_scene := ResourceLoader.load_threaded_get(scene_path) as PackedScene
 	if status != ResourceLoader.THREAD_LOAD_LOADED or packed_scene == null:
 		push_error("Could not load scene: " + scene_path)
+		GameManager.fade_music(1.0, music_fade_in_duration)
 		await _transition_out(transition_type)
 		_busy = false
 		return
@@ -78,6 +83,7 @@ func change_scene(scene_path: String, transition_type: TransitionType = Transiti
 	var err := get_tree().change_scene_to_packed(packed_scene)
 	if err != OK:
 		push_error("Could not change scene to: " + scene_path)
+		GameManager.fade_music(1.0, music_fade_in_duration)
 		await _transition_out(transition_type)
 		_busy = false
 		return
@@ -86,9 +92,14 @@ func change_scene(scene_path: String, transition_type: TransitionType = Transiti
 	for i in SETTLE_FRAMES:
 		await get_tree().process_frame
 
+	GameManager.fade_music(1.0, music_fade_in_duration)
 	await _transition_out(transition_type)
 
 	_busy = false
+
+
+func _transition_in_duration(type: TransitionType) -> float:
+	return crt_off_duration if type == TransitionType.CRT else duration
 
 
 func _resize_overlay() -> void:

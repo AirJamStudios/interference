@@ -113,7 +113,6 @@ func end_dialogue() -> void:
 	dialogue_completed.emit(finished_id)
 
 func _exit_tree() -> void:
-	# Scene changed mid-dialogue: don't leave the music ducked
 	_set_dialogue_active(false)
 
 func _set_dialogue_active(active: bool) -> void:

@@ -13,11 +13,14 @@ const SFX_STREAMS := {
 	Sfx.BUTTON_PRESS: preload("res://assets/sound_fx/sound_fx/button_press.wav"),
 }
 
+const SFX_SEMITONES := {
+	Sfx.UI_SELECT: -2.0,
+}
+
 const SFX_BUS := &"SFX"
 const MUSIC_BUS := &"Music"
 const MUSIC_STREAM := preload("res://assets/sound_fx/music/game_music.wav")
 const MUSIC_VOLUME_DB := -10.0
-# Extra attenuation on the music player (not the bus/slider) while dialogue is on screen
 const MUSIC_DUCK_DB := -12.0
 const MUSIC_DUCK_FADE_IN := 0.4
 const MUSIC_DUCK_FADE_OUT := 0.8
@@ -31,6 +34,9 @@ var _sfx_players: Array[AudioStreamPlayer] = []
 var _music_player: AudioStreamPlayer
 var _music_ducked := false
 var _music_duck_tween: Tween
+var _music_fade_tween: Tween
+var _music_duck_amount := 0.0
+var _music_fade_gain := 1.0
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -63,7 +69,7 @@ func play_sfx(sfx: Sfx, volume_db := 0.0, pitch_scale := 1.0) -> void:
 	var player := _get_free_sfx_player()
 	player.stream = SFX_STREAMS[sfx]
 	player.volume_db = volume_db
-	player.pitch_scale = pitch_scale
+	player.pitch_scale = pitch_scale * pow(2.0, SFX_SEMITONES.get(sfx, 0.0) / 12.0)
 	player.play()
 
 func _setup_music() -> void:
@@ -81,10 +87,30 @@ func set_music_ducked(ducked: bool) -> void:
 	_music_ducked = ducked
 	if _music_duck_tween:
 		_music_duck_tween.kill()
-	var target_db := MUSIC_VOLUME_DB + (MUSIC_DUCK_DB if ducked else 0.0)
 	var duration := MUSIC_DUCK_FADE_IN if ducked else MUSIC_DUCK_FADE_OUT
 	_music_duck_tween = create_tween()
-	_music_duck_tween.tween_property(_music_player, "volume_db", target_db, duration)
+	_music_duck_tween.tween_method(_set_music_duck_amount, _music_duck_amount, 1.0 if ducked else 0.0, duration)
+
+func fade_music(gain: float, duration: float) -> void:
+	if not _music_player:
+		return
+	if _music_fade_tween:
+		_music_fade_tween.kill()
+	_music_fade_tween = create_tween()
+	_music_fade_tween.tween_method(_set_music_fade_gain, _music_fade_gain, clampf(gain, 0.0, 1.0), maxf(duration, 0.001))
+	await _music_fade_tween.finished
+
+func _set_music_duck_amount(value: float) -> void:
+	_music_duck_amount = value
+	_update_music_volume()
+
+func _set_music_fade_gain(value: float) -> void:
+	_music_fade_gain = value
+	_update_music_volume()
+
+func _update_music_volume() -> void:
+	var fade_db := linear_to_db(_music_fade_gain) if _music_fade_gain > 0.0001 else -80.0
+	_music_player.volume_db = maxf(MUSIC_VOLUME_DB + _music_duck_amount * MUSIC_DUCK_DB + fade_db, -80.0)
 
 func _setup_sfx_pool() -> void:
 	for i in SFX_POOL_SIZE:
