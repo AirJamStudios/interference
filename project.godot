@@ -13,7 +13,8 @@ config_version=5
 config/name="project-template"
 run/main_scene="uid://cwvf8yn2rjlnd"
 config/features=PackedStringArray("4.7", "Forward Plus")
-config/icon="res://assets/icons/icon.svg"
+config/icon="res://assets/icons/interference.svg"
+config/windows_native_icon="res://assets/icons/interference.ico"
 
 [audio]
 

@@ -36,3 +36,15 @@ text = "OPTIONS"
 [node name="quit_button" type="Button" parent="center_container/vertical_container" unique_id=351395291]
 layout_mode = 2
 text = "QUIT"
+
+[node name="title_label" type="Label" parent="." unique_id=734120958]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_top = 110.0
+offset_bottom = 310.0
+grow_horizontal = 2
+theme_override_font_sizes/font_size = 180
+text = "INTERFERENCE"
+horizontal_alignment = 1
+vertical_alignment = 1

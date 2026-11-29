@@ -7,6 +7,7 @@ const AUDIO_SECTION := "audio"
 @export_group("Defaults")
 @export var default_window_resolution := Vector2i(1280, 720)
 @export var default_vsync_enabled := true
+@export var default_fullscreen := false
 @export_range(0.0, 1.0, 0.01) var default_sound_fx_volume := 0.65
 @export_range(0.0, 1.0, 0.01) var default_music_volume := 0.65
 
@@ -16,6 +17,7 @@ const AUDIO_SECTION := "audio"
 
 var window_resolution := default_window_resolution
 var vsync_enabled := default_vsync_enabled
+var fullscreen := default_fullscreen
 var sound_fx_volume := default_sound_fx_volume
 var music_volume := default_music_volume
 
@@ -35,6 +37,7 @@ func load_settings() -> void:
 
 	window_resolution = _get_vector2i(config, VIDEO_SECTION, "window_resolution", default_window_resolution)
 	vsync_enabled = bool(config.get_value(VIDEO_SECTION, "vsync_enabled", default_vsync_enabled))
+	fullscreen = bool(config.get_value(VIDEO_SECTION, "fullscreen", default_fullscreen))
 	sound_fx_volume = _get_normalized_value(config, AUDIO_SECTION, "sound_fx_volume", default_sound_fx_volume)
 	music_volume = _get_normalized_value(config, AUDIO_SECTION, "music_volume", default_music_volume)
 
@@ -45,6 +48,7 @@ func save_settings() -> int:
 	var config := ConfigFile.new()
 	config.set_value(VIDEO_SECTION, "window_resolution", window_resolution)
 	config.set_value(VIDEO_SECTION, "vsync_enabled", vsync_enabled)
+	config.set_value(VIDEO_SECTION, "fullscreen", fullscreen)
 	config.set_value(AUDIO_SECTION, "sound_fx_volume", sound_fx_volume)
 	config.set_value(AUDIO_SECTION, "music_volume", music_volume)
 
@@ -57,14 +61,16 @@ func save_current_settings() -> int:
 
 
 func read_current_settings() -> void:
-	window_resolution = DisplayServer.window_get_size()
+	fullscreen = _is_fullscreen_mode(DisplayServer.window_get_mode())
+	if not fullscreen:
+		window_resolution = DisplayServer.window_get_size()
 	vsync_enabled = DisplayServer.window_get_vsync_mode() != DisplayServer.VSYNC_DISABLED
 	sound_fx_volume = get_bus_volume_normalized(sound_fx_bus_name, sound_fx_volume)
 	music_volume = get_bus_volume_normalized(music_bus_name, music_volume)
 
 
 func apply_settings() -> void:
-	DisplayServer.window_set_size(window_resolution)
+	_apply_window_mode()
 	DisplayServer.window_set_vsync_mode(
 		DisplayServer.VSYNC_ENABLED if vsync_enabled else DisplayServer.VSYNC_DISABLED
 	)
@@ -75,6 +81,7 @@ func apply_settings() -> void:
 func reset_to_defaults(save_immediately := false) -> void:
 	window_resolution = default_window_resolution
 	vsync_enabled = default_vsync_enabled
+	fullscreen = default_fullscreen
 	sound_fx_volume = default_sound_fx_volume
 	music_volume = default_music_volume
 
@@ -86,7 +93,7 @@ func reset_to_defaults(save_immediately := false) -> void:
 
 func set_window_resolution(resolution: Vector2i, save_immediately := true) -> void:
 	window_resolution = resolution
-	DisplayServer.window_set_size(window_resolution)
+	_apply_window_mode()
 
 	if save_immediately:
 		save_settings()
@@ -100,6 +107,38 @@ func set_vsync_enabled(enabled: bool, save_immediately := true) -> void:
 
 	if save_immediately:
 		save_settings()
+
+
+func set_fullscreen(enabled: bool, save_immediately := true) -> void:
+	fullscreen = enabled
+	_apply_window_mode()
+
+	if save_immediately:
+		save_settings()
+
+
+func _apply_window_mode() -> void:
+	if fullscreen:
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
+		return
+
+	if _is_fullscreen_mode(DisplayServer.window_get_mode()):
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
+
+	DisplayServer.window_set_size(window_resolution)
+	_center_window()
+
+
+func _center_window() -> void:
+	var screen := DisplayServer.window_get_current_screen()
+	var screen_rect := DisplayServer.screen_get_usable_rect(screen)
+	var window_size := DisplayServer.window_get_size_with_decorations()
+	var offset := ((screen_rect.size - window_size) / 2).maxi(0)
+	DisplayServer.window_set_position(screen_rect.position + offset)
+
+
+func _is_fullscreen_mode(mode: DisplayServer.WindowMode) -> bool:
+	return mode == DisplayServer.WINDOW_MODE_FULLSCREEN or mode == DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN
 
 
 func set_sound_fx_volume(volume: float, save_immediately := true) -> void:

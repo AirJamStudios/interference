@@ -4,15 +4,17 @@ signal closed
 
 const AUDIO_SAVE_DELAY := 0.25
 const RESOLUTION_OPTIONS: Array[Vector2i] = [
-	Vector2i(1920, 1080),
 	Vector2i(1280, 720),
 	Vector2i(1366, 768),
 	Vector2i(1440, 900),
+	Vector2i(1920, 1080),
+	Vector2i(2560, 1440),
 	Vector2i(3840, 2160),
 ]
 
 @export_group("References")
 @export var window_resolution_option_button: OptionButton
+@export var fullscreen_check_button: CheckBox
 @export var vsync_enabled_check_button: CheckBox
 @export var sound_fx_volume_slider: HSlider
 @export var music_volume_slider: HSlider
@@ -33,6 +35,7 @@ func _ready() -> void:
 	_setup_audio_save_timer()
 
 	window_resolution_option_button.item_selected.connect(_on_window_resolution_item_selected)
+	fullscreen_check_button.toggled.connect(_on_fullscreen_toggled)
 	vsync_enabled_check_button.toggled.connect(_on_vsync_enabled_toggled)
 	sound_fx_volume_slider.value_changed.connect(_on_sound_fx_volume_changed)
 	music_volume_slider.value_changed.connect(_on_music_volume_changed)
@@ -74,6 +77,8 @@ func _sync_controls_with_settings() -> void:
 		window_resolution_option_button.set_item_metadata(resolution_index, OptionsManager.window_resolution)
 
 	window_resolution_option_button.select(resolution_index)
+	fullscreen_check_button.button_pressed = OptionsManager.fullscreen
+	window_resolution_option_button.disabled = OptionsManager.fullscreen
 	vsync_enabled_check_button.button_pressed = OptionsManager.vsync_enabled
 	sound_fx_volume_slider.value = OptionsManager.sound_fx_volume
 	music_volume_slider.value = OptionsManager.music_volume
@@ -94,6 +99,11 @@ func _format_resolution(resolution: Vector2i) -> String:
 func _on_window_resolution_item_selected(index: int) -> void:
 	var resolution: Vector2i = window_resolution_option_button.get_item_metadata(index)
 	OptionsManager.set_window_resolution(resolution)
+
+
+func _on_fullscreen_toggled(enabled: bool) -> void:
+	OptionsManager.set_fullscreen(enabled)
+	window_resolution_option_button.disabled = enabled
 
 
 func _on_vsync_enabled_toggled(enabled: bool) -> void:
