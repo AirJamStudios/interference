@@ -17,6 +17,10 @@ const SFX_BUS := &"SFX"
 const MUSIC_BUS := &"Music"
 const MUSIC_STREAM := preload("res://assets/sound_fx/music/game_music.wav")
 const MUSIC_VOLUME_DB := -10.0
+# Extra attenuation on the music player (not the bus/slider) while dialogue is on screen
+const MUSIC_DUCK_DB := -12.0
+const MUSIC_DUCK_FADE_IN := 0.4
+const MUSIC_DUCK_FADE_OUT := 0.8
 const SFX_POOL_SIZE := 8
 
 var can_pause := false
@@ -25,6 +29,8 @@ signal stop_level
 
 var _sfx_players: Array[AudioStreamPlayer] = []
 var _music_player: AudioStreamPlayer
+var _music_ducked := false
+var _music_duck_tween: Tween
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -68,6 +74,17 @@ func _setup_music() -> void:
 	_music_player.process_mode = Node.PROCESS_MODE_ALWAYS
 	add_child(_music_player)
 	_music_player.play()
+
+func set_music_ducked(ducked: bool) -> void:
+	if ducked == _music_ducked or not _music_player:
+		return
+	_music_ducked = ducked
+	if _music_duck_tween:
+		_music_duck_tween.kill()
+	var target_db := MUSIC_VOLUME_DB + (MUSIC_DUCK_DB if ducked else 0.0)
+	var duration := MUSIC_DUCK_FADE_IN if ducked else MUSIC_DUCK_FADE_OUT
+	_music_duck_tween = create_tween()
+	_music_duck_tween.tween_property(_music_player, "volume_db", target_db, duration)
 
 func _setup_sfx_pool() -> void:
 	for i in SFX_POOL_SIZE:

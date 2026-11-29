@@ -42,7 +42,7 @@ func reset() -> void:
 	current_lines = []
 	current_index = 0
 	_set_typing(false)
-	_dialogue_active = false
+	_set_dialogue_active(false)
 	id = ""
 	_queue.clear()
 	hide()
@@ -57,7 +57,7 @@ func _begin(lines: Array, p_id: String) -> void:
 	id = p_id
 	current_lines = lines
 	current_index = 0
-	_dialogue_active = true
+	_set_dialogue_active(true)
 	show()
 	_show_line()
 
@@ -70,7 +70,7 @@ func _show_line() -> void:
 	text_label.text = current_lines[current_index]
 
 	text_label.visible_characters = 0
-	is_typing = true
+	_set_typing(true)
 
 	# Animate typing like
 	if tween:
@@ -95,21 +95,30 @@ func _input(event: InputEvent) -> void:
 		if is_typing:
 			tween.kill()
 			text_label.visible_characters = -1
-			is_typing = false
+			_set_typing(false)
 		else:
 			current_index += 1
 			_show_line()
 
 func end_dialogue() -> void:
+	_set_typing(false)
 	var finished_id: String = id
 	if _queue.is_empty():
 		hide()
-		_dialogue_active = false
+		_set_dialogue_active(false)
 	else:
 		# Stay active so the level can't end between queued dialogues
 		var next: Dictionary = _queue.pop_front()
 		_begin(next["lines"], next["id"])
 	dialogue_completed.emit(finished_id)
+
+func _exit_tree() -> void:
+	# Scene changed mid-dialogue: don't leave the music ducked
+	_set_dialogue_active(false)
+
+func _set_dialogue_active(active: bool) -> void:
+	_dialogue_active = active
+	GameManager.set_music_ducked(active)
 
 func is_dialogue_active() -> bool:
 	return _dialogue_active
