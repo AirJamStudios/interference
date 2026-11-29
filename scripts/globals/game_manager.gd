@@ -1,6 +1,6 @@
 extends Node
 
-# Game manager handles tree play/pause logic and gameplay music
+# Game manager handles tree play/pause logic and background music
 
 enum Sfx { ALARM, UI_SELECT, WAVE_COMPLETE, FADE_IN, DETONATION, BUTTON_PRESS }
 
@@ -14,19 +14,22 @@ const SFX_STREAMS := {
 }
 
 const SFX_BUS := &"SFX"
+const MUSIC_BUS := &"Music"
+const MUSIC_STREAM := preload("res://assets/sound_fx/music/game_music.wav")
+const MUSIC_VOLUME_DB := -10.0
 const SFX_POOL_SIZE := 8
-
-@onready var music_bus_id: int = AudioServer.get_bus_index("Music")
 
 var can_pause := false
 signal pause_state_changed(is_paused: bool)
 signal stop_level
 
 var _sfx_players: Array[AudioStreamPlayer] = []
+var _music_player: AudioStreamPlayer
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_setup_sfx_pool()
+	_setup_music()
 	get_tree().node_added.connect(_on_node_added)
 	_connect_existing_buttons.call_deferred(get_tree().root)
 
@@ -39,7 +42,6 @@ func _unhandled_input(event: InputEvent) -> void:
 func toggle_pause() -> void:
 	var new_pause: bool = not get_tree().paused
 	get_tree().paused = new_pause
-	AudioServer.set_bus_mute(music_bus_id, new_pause)
 	pause_state_changed.emit(new_pause)
 
 func stop_level_request() -> void:
@@ -50,7 +52,6 @@ func stop_level_request() -> void:
 func set_game_state_active(active: bool) -> void:
 	can_pause = active
 	get_tree().paused = false
-	AudioServer.set_bus_mute(music_bus_id, not active)
 
 func play_sfx(sfx: Sfx, volume_db := 0.0, pitch_scale := 1.0) -> void:
 	var player := _get_free_sfx_player()
@@ -58,6 +59,15 @@ func play_sfx(sfx: Sfx, volume_db := 0.0, pitch_scale := 1.0) -> void:
 	player.volume_db = volume_db
 	player.pitch_scale = pitch_scale
 	player.play()
+
+func _setup_music() -> void:
+	_music_player = AudioStreamPlayer.new()
+	_music_player.stream = MUSIC_STREAM
+	_music_player.bus = MUSIC_BUS
+	_music_player.volume_db = MUSIC_VOLUME_DB
+	_music_player.process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(_music_player)
+	_music_player.play()
 
 func _setup_sfx_pool() -> void:
 	for i in SFX_POOL_SIZE:

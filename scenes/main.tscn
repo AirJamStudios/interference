@@ -1,7 +1,6 @@
 [gd_scene format=3 uid="uid://cpv70cvwyjo3c"]
 
 [ext_resource type="Script" uid="uid://bk15hmjdnkqpk" path="res://scripts/main.gd" id="1_o5qli"]
-[ext_resource type="AudioStream" uid="uid://wyx8ndwrq0b8" path="res://assets/sound_fx/music/gameplay_music.wav" id="2_0wfyh"]
 [ext_resource type="PackedScene" uid="uid://bkw0tnek4hnjl" path="res://scenes/oscilloscope.tscn" id="3_sugp2"]
 [ext_resource type="PackedScene" uid="uid://bvvin5fvjmyxl" path="res://scenes/ui/dialogue.tscn" id="4_jyhfs"]
 [ext_resource type="PackedScene" uid="uid://06j854lrlc5d" path="res://scenes/radar.tscn" id="4_ya4ey"]
@@ -57,11 +56,6 @@ level_manager = NodePath("level_manager")
 tutorial = NodePath("tutorial_overlay")
 
 [node name="sound_fx_players" type="Node2D" parent="." unique_id=1855332851]
-
-[node name="gameplay_music" type="AudioStreamPlayer2D" parent="sound_fx_players" unique_id=128934302]
-stream = ExtResource("2_0wfyh")
-volume_db = -10.0
-bus = &"Music"
 
 [node name="oscilloscope" parent="." unique_id=1586478783 instance=ExtResource("3_sugp2")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.20458138)

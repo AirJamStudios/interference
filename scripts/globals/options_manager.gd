@@ -7,8 +7,8 @@ const AUDIO_SECTION := "audio"
 @export_group("Defaults")
 @export var default_window_resolution := Vector2i(1280, 720)
 @export var default_vsync_enabled := true
-@export_range(0.0, 1.0, 0.01) var default_sound_fx_volume := 1.0
-@export_range(0.0, 1.0, 0.01) var default_music_volume := 1.0
+@export_range(0.0, 1.0, 0.01) var default_sound_fx_volume := 0.65
+@export_range(0.0, 1.0, 0.01) var default_music_volume := 0.65
 
 @export_group("Audio Buses")
 @export var sound_fx_bus_name := "SFX"
