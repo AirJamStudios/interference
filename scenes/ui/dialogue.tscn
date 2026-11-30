@@ -1,7 +1,7 @@
 [gd_scene format=3 uid="uid://bvvin5fvjmyxl"]
 
 [ext_resource type="Script" uid="uid://b72yt08wxx4jn" path="res://scripts/dialogue/dialogue_manager.gd" id="1_84wqv"]
-[ext_resource type="Texture2D" uid="uid://djl403rjm0qu2" path="res://assets/characters/Soldier_1/soldier_atlas_texture.tres" id="2_65ue4"]
+[ext_resource type="Texture2D" uid="uid://cgr57jinid8by" path="res://assets/icons/radio_icon.svg" id="2_65ue4"]
 
 [node name="Dialogue" type="CanvasLayer" unique_id=374022607 node_paths=PackedStringArray("portrait_rect", "text_label")]
 script = ExtResource("1_84wqv")
